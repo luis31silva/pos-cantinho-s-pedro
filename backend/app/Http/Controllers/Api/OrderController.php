@@ -19,11 +19,12 @@ class OrderController extends Controller
         $order = $table->activeOrder;
 
         if (!$order) {
+            // Cria a order mas NÃO marca a mesa como ocupada ainda.
+            // A mesa só fica ocupada quando o primeiro item for adicionado.
             $order = Order::create([
                 'table_id' => $table->id,
                 'status' => 'open',
             ]);
-            $table->update(['status' => 'occupied']);
         }
 
         $order->load('items.product');
@@ -43,6 +44,11 @@ class OrderController extends Controller
 
         $product = Product::findOrFail($request->product_id);
         $quantity = $request->quantity ?? 1;
+
+        // Marca a mesa como ocupada assim que o primeiro item é adicionado
+        if ($order->table->status !== 'occupied') {
+            $order->table->update(['status' => 'occupied']);
+        }
 
         $existingItem = $order->items()->where('product_id', $product->id)->first();
 
